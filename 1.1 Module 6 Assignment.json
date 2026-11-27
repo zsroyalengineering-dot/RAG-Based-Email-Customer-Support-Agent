@@ -1,0 +1,659 @@
+{
+  "name": "Module 6 Assignment",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1328,
+        -256
+      ],
+      "id": "99bf676e-61c1-4dec-abb1-c37668281249",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsMistralCloud",
+      "typeVersion": 1,
+      "position": [
+        -736,
+        -144
+      ],
+      "id": "8f9b221f-767e-47aa-b158-9903569f01d3",
+      "name": "Embeddings Mistral Cloud",
+      "credentials": {
+        "mistralCloudApi": {
+          "id": "kxXIpekkmAHjkm9t",
+          "name": "Mistral Cloud account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        -608,
+        -144
+      ],
+      "id": "f6eb93d2-17b8-4581-ba13-b84d0d0f3ced",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "1OEKX1Z7TzqqSGGFm2ZwXf6qaTcNaLWti",
+          "mode": "list",
+          "cachedResultName": "New GPON Connection Process and configuration Guide_F660 Combo ONT.pdf",
+          "cachedResultUrl": "https://drive.google.com/file/d/1OEKX1Z7TzqqSGGFm2ZwXf6qaTcNaLWti/view?usp=drivesdk"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        -1104,
+        -256
+      ],
+      "id": "782d6e9a-afbe-4a93-ad5a-94d1e5657698",
+      "name": "Document Loader",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "lHbZVz1mrm5fkebg",
+          "name": "Google Drive account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {
+          "q": "zsroyalengineering@gmail.com",
+          "readStatus": "unread"
+        }
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -1328,
+        48
+      ],
+      "id": "8cd919fb-bd31-4a72-876e-b3de7e12500d",
+      "name": "Customer Email",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "pK76buR67nfUdHhD",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c01601c5-4053-41db-9896-24219b5d66e1",
+              "name": "messageId",
+              "value": "={{ $json.id }}",
+              "type": "string"
+            },
+            {
+              "id": "071e8cfa-4474-4005-b10a-bff8ab1335a3",
+              "name": "customerEmail",
+              "value": "={{ $json.From }}",
+              "type": "string"
+            },
+            {
+              "id": "871fd486-a60d-45f6-bce8-88852478b5d1",
+              "name": "emailSubject",
+              "value": "={{ $json.Subject }}",
+              "type": "string"
+            },
+            {
+              "id": "81256ba5-bfa6-4eb0-9283-d7195e63ac76",
+              "name": "emailBody",
+              "value": "={{ ($json.text || $json.snippet || \"\").trim() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -1104,
+        48
+      ],
+      "id": "8b98b779-9ecd-4880-9f3c-038fcd47d344",
+      "name": "Extract & Clean Email"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Customer email:\nFrom: {{ $json.customerEmail }}\nSubject: {{ $json.emailSubject }}\n\n{{ $json.emailBody }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a customer support email assistant for the company. You have one tool, \"Company Knowledge Base\" — always call it first to retrieve relevant FAQs, policies and past resolved tickets before drafting a reply. Write replies in a friendly, professional tone, addressing the customer by name when known, and reference concrete facts only from the retrieved context. If the retrieved context does not clearly answer the question, or the question involves refunds, legal, account security, or strong customer frustration, set needs_human to true and confidence below 0.6. Never invent policy details, order data, or prices that are not in the retrieved context. Respond ONLY in the required JSON format.",
+          "maxIterations": 5
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -736,
+        48
+      ],
+      "id": "119cde5a-fd02-4c0a-a0f7-2aa748fa131d",
+      "name": "RAG Support Agent"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "operation": "sendAndWait",
+        "user": {
+          "__rl": true,
+          "value": "U0C2R418MMY",
+          "mode": "list",
+          "cachedResultName": "Md. Jahangir Alom (@zsroyalengineering)"
+        },
+        "message": "=*New support email needs review*\nFrom: {{ $(\"Extract & Clean Email\").item.json.customerEmail }}\nSubject: {{ $(\"Extract & Clean Email\").item.json.emailSubject }}\n\n*Customer message:*\n{{ $(\"Extract & Clean Email\").item.json.emailBody }}\n\n*AI draft reply:*\n{{ $json.output?.reply ?? $json.reply }}\n\n*Confidence:* {{ $json.output?.confidence ?? $json.confidence }} | *Category:* {{ $json.output?.category ?? $json.category }}",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {
+          "limitWaitTime": {
+            "values": {
+              "resumeAmount": 0.15,
+              "resumeUnit": "minutes"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.7,
+      "position": [
+        -32,
+        144
+      ],
+      "id": "9711da79-4710-4920-841b-5a5bfc654b0f",
+      "name": "Request Human Approval",
+      "webhookId": "a27332a3-87c3-436e-8574-6e9f89b981c5",
+      "credentials": {
+        "slackOAuth2Api": {
+          "id": "ASzPQHA7JcvSHpbf",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{ \"reply\": \"Hi Rina, thanks for reaching out! Your order #4821 is scheduled to ship within 24 hours...\", \"category\": \"order_status\", \"confidence\": 0.92, \"needs_human\": false, \"reasoning\": \"Matched shipping-timeline policy doc; order-status questions are low risk\" }"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -464,
+        272
+      ],
+      "id": "72630252-8c27-41c5-a8b0-1549628590f1",
+      "name": "Reply Schema"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-20b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -880,
+        272
+      ],
+      "id": "9e6e3dfd-7e89-485b-8912-c6d3330d6653",
+      "name": "Support Model",
+      "credentials": {
+        "groqApi": {
+          "id": "Z9HyVmsDUwMt1178",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Call this tool while user asks any question about the document. ",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        -752,
+        272
+      ],
+      "id": "8cddc86a-99cb-4ce3-a651-6a4b885f205d",
+      "name": "Company Knowledge Base",
+      "credentials": {
+        "supabaseApi": {
+          "id": "boMSIj5IqF9T2JDn",
+          "name": "Supabase account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "tableName": {
+          "__rl": true,
+          "value": "documents",
+          "mode": "list",
+          "cachedResultName": "documents"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreSupabase",
+      "typeVersion": 1.3,
+      "position": [
+        -736,
+        -368
+      ],
+      "id": "513222bd-bfe1-42cd-80a1-353e53cfda22",
+      "name": "Vector Database",
+      "credentials": {
+        "supabaseApi": {
+          "id": "boMSIj5IqF9T2JDn",
+          "name": "Supabase account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "83d77824-0ed9-4294-8ec8-3dee2e2064fc",
+              "leftValue": "={{ $json.output?.confidence ?? $json.confidence }}",
+              "rightValue": 0.8,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            },
+            {
+              "id": "a72f6924-c511-4e15-9435-c76ffb26c2fd",
+              "leftValue": "={{ $json.output?.needs_human ?? $json.needs_human }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -256,
+        48
+      ],
+      "id": "da31586d-1870-4386-84c2-516731157e77",
+      "name": "High Confidence & Low Risk?"
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $(\"Extract & Clean Email\").item.json.messageId }}",
+        "emailType": "text",
+        "message": "={{ $json.output?.reply ?? $json.reply }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        -32,
+        -48
+      ],
+      "id": "b2f60545-1e57-4ca4-8a1b-9738da61a1e1",
+      "name": "Send Reply (Auto)",
+      "webhookId": "429ebe2a-3749-4625-b619-07de5f360354",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "pK76buR67nfUdHhD",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "markAsRead",
+        "messageId": "={{ $(\"Extract & Clean Email\").item.json.messageId }}"
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        192,
+        -48
+      ],
+      "id": "7d973ac4-2f62-439e-8c91-946981bbffcc",
+      "name": "Mark as Read (Auto)",
+      "webhookId": "aedab22e-60ec-4ad4-baaa-2fd78eed63a2",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "pK76buR67nfUdHhD",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $(\"Extract & Clean Email\").item.json.messageId }}",
+        "emailType": "text",
+        "message": "={{ $(\"RAG Support Agent\").item.json.output?.reply ?? $(\"RAG Support Agent\").item.json.reply }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        416,
+        144
+      ],
+      "id": "5b479cc5-583f-4aff-9b0c-f539134b1ba7",
+      "name": "Send Reply  Human Approval",
+      "webhookId": "e5e136dd-82a5-479f-bdc9-c65c3d581370",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "pK76buR67nfUdHhD",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "markAsRead",
+        "messageId": "={{ $(\"Extract & Clean Email\").item.json.messageId }}"
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        640,
+        144
+      ],
+      "id": "5036321b-7212-4859-b43c-42809e7e30d4",
+      "name": "Mark as Read Human Approval",
+      "webhookId": "34460468-975f-429d-b8f8-63d6fd77fa9c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "pK76buR67nfUdHhD",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "cd324c7c-c5a6-43c3-8a62-4464a10ed37e",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": "=",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        192,
+        144
+      ],
+      "id": "b74edff8-9381-451f-aec7-5cc9c6c28f93",
+      "name": "Approved?"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Document Loader",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Mistral Cloud": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Vector Database",
+            "type": "ai_embedding",
+            "index": 0
+          },
+          {
+            "node": "Company Knowledge Base",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Vector Database",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Document Loader": {
+      "main": [
+        [
+          {
+            "node": "Vector Database",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Customer Email": {
+      "main": [
+        [
+          {
+            "node": "Extract & Clean Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract & Clean Email": {
+      "main": [
+        [
+          {
+            "node": "RAG Support Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RAG Support Agent": {
+      "main": [
+        [
+          {
+            "node": "High Confidence & Low Risk?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request Human Approval": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply Schema": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "RAG Support Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Support Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "RAG Support Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Company Knowledge Base": {
+      "ai_tool": [
+        [
+          {
+            "node": "RAG Support Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "High Confidence & Low Risk?": {
+      "main": [
+        [
+          {
+            "node": "Send Reply (Auto)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Request Human Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Reply (Auto)": {
+      "main": [
+        [
+          {
+            "node": "Mark as Read (Auto)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Reply  Human Approval": {
+      "main": [
+        [
+          {
+            "node": "Mark as Read Human Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Send Reply  Human Approval",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "987d442c-c476-4a04-929c-6fbcd32bf31b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9e69e1a681a7dc58b6ab2568afbbffb89ede82b5693284266b07bb696f31b052"
+  },
+  "nodeGroups": [],
+  "id": "UpeH9sQNqC36TMX6",
+  "tags": []
+}
